@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emoji Logic</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f1220;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      height: 100vh;
+      background: #181c2f;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h2 {
+      text-align: center;
+    }
+
+    .condition {
+      background: #232857;
+      padding: 15px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .emoji-row {
+      background: #101325;
+      min-height: 50px;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .emoji {
+      font-size: 34px;
+      cursor: pointer;
+      padding: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .emoji:active {
+      transform: scale(1.2);
+    }
+
+    .picker {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      justify-items: center;
+    }
+
+    button {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      margin-top: 14px;
+      font-size: 18px;
+      background: linear-gradient(135deg, #6c63ff, #4e9cff);
+      color: white;
+      font-weight: bold;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #result {
+      animation: fadeUp 0.4s ease;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      h2 { font-size: 22px; }
+      .condition { font-size: 16px; }
+    }
+  </style>
+</head>
+
+<body>
+  
+   <div class="card" id="startScreen" style="text-align:center;">
+  <h1>🎮 Emoji Logic</h1>
+  <p style="opacity:0.8;">Think in emojis. Let AI judge you.</p>
+  <button onclick="startGame()">Start Game 🚀</button>
+</div>
+   
+  <!-- GAME SCREEN -->
+  <div class="card" id="game" style="display:none;">
+    <h2>Emoji Logic</h2>
+
+    <div class="condition" id="conditionText">
+      Loading...
+    </div>
+
+    <div class="emoji-row" id="selected"></div>
+    <div class="picker" id="picker"></div>
+
+    <button onclick="submitGame()">Submit Emojis 🚀</button>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="card" id="result" style="display:none;">
+    <div id="face" style="font-size:40px;">🤖😐</div>
+    <h1 id="score">0 / 10</h1>
+    <p id="text"></p>
+    <div class="emoji-row" id="final"></div>
+    <button onclick="restart()">Play Again</button>
+    <button onclick="exitGame()" style="margin-top:10px; background:#333;">
+  Exit to Start ❌
+</button>
+  </div>
+
+  <!-- AUDIO -->
+  <audio id="clickSound" src="click.mp3" preload="auto"></audio>
+  <audio id="submitSound" src="submit.mp3" preload="auto"></audio>
+  <audio id="resultSound" src="result.mp3" preload="auto"></audio>
+  <audio id="startSound" src="start.mp3" perload="auto"></audio>
+  <audio id="exitSound" src="exit.mp3" perload="auto"></audio>
+  
+  <script>
+    const emojiList = ["😺","🐶","🍽️","😱","😭","😂","😡","😐","👩","🤦","💢","💀"];
+    const selected = [];
+
+    const conditions = [
+      {
+        text: "You forgot to feed your cat and your mom gave it dog food",
+        good: ["😺","🐶","🍽️","🤦"],
+        ok: ["😱","😭"],
+        bad: ["😂","💀"]
+      },
+      {
+        text: "You sent a message and instantly regretted it",
+        good: ["😭","🤦","😱"],
+        ok: ["😐"],
+        bad: ["😂"]
+      },
+      {
+        text: "Your alarm didn’t ring on exam day",
+        good: ["😱","😭","🤦"],
+        ok: ["😐"],
+        bad: ["😂"]
+      },
+  {
+    text: "You waved back at someone who wasn’t waving at you",
+    good: ["🤦","😱","😭"],
+    ok: ["😐"],
+    bad: ["😂","💀"]
+  },
+  {
+    text: "You laughed at a serious moment",
+    good: ["😱","🤦"],
+    ok: ["😐"],
+    bad: ["😂"]
+  },
+  {
+    text: "You opened the front camera by mistake",
+    good: ["😱","🤦","😭"],
+    ok: ["😐"],
+    bad: ["😂","💀"]
+  },
+  {
+    text: "Your phone battery dies at 1%",
+    good: ["😱","😭","🤦"],
+    ok: ["😐"],
+    bad: ["😂"]
+  },
+  {
+    text: "You forgot your lines in front of everyone",
+    good: ["😱","😭","🤦"],
+    ok: ["😐"],
+    bad: ["😂","💀"]
+  },
+  {
+    text: "You sent a message to the wrong person",
+    good: ["😱","😭","🤦","💀"],
+    ok: ["😐"],
+    bad: ["😂"]
+  },
+  {
+    text: "Your alarm rings on a holiday",
+    good: ["😡","🤦"],
+    ok: ["😐"],
+    bad: ["😂"]
+  },
+  {
+    text: "You spill food on your clothes at a party",
+    good: ["😱","😭","🤦"],
+    ok: ["😐"],
+    bad: ["😂"]
+  },
+  {
+    text: "You realize the exam was today, not tomorrow",
+    good: ["😱","😭","💀"],
+    ok: ["🤦"],
+    bad: ["😂"]
+  },
+  {
+    text: "You say ‘you too’ when the waiter says ‘enjoy your meal’",
+    good: ["😱","🤦"],
+    ok: ["😐"],
+    bad: ["😂","💀"]
+  }
+    ];
+
+    let currentCondition = null;
+
+    const picker = document.getElementById("picker");
+    const selectedRow = document.getElementById("selected");
+
+    emojiList.forEach(e => {
+      const span = document.createElement("span");
+      span.className = "emoji";
+      span.textContent = e;
+      span.onclick = () => addEmoji(e);
+      picker.appendChild(span);
+    });
+
+    function loadCondition() {
+      currentCondition = conditions[Math.floor(Math.random() * conditions.length)];
+      document.getElementById("conditionText").innerText = currentCondition.text;
+    }
+
+    function addEmoji(e) {
+      document.getElementById("clickSound").play().catch(()=>{});
+      if (selected.length >= 5) return;
+      selected.push(e);
+      draw();
+    }
+
+    function draw() {
+      selectedRow.innerHTML = "";
+      selected.forEach((e, i) => {
+        const s = document.createElement("span");
+        s.className = "emoji";
+        s.textContent = e;
+        s.onclick = () => {
+          selected.splice(i, 1);
+          draw();
+        };
+        selectedRow.appendChild(s);
+      });
+    }
+
+    function submitGame() {
+      document.getElementById("submitSound").play().catch(()=>{});
+
+      let score = 0;
+      selected.forEach(e => {
+        if (currentCondition.good.includes(e)) score += 2;
+        else if (currentCondition.ok.includes(e)) score += 1;
+        else if (currentCondition.bad.includes(e)) score -= 1;
+      });
+
+      score = Math.max(1, Math.min(10, score));
+
+      let face = "🤖😐";
+      let text = "Hmm… interesting.";
+
+      if (score >= 8) { face = "🤖😂"; text = "Perfect logic 😂"; }
+      else if (score <= 4) { face = "🤖💀"; text = "I am confused 💀"; }
+
+      document.getElementById("face").innerText = face;
+      document.getElementById("score").innerText = score + " / 10";
+      document.getElementById("text").innerText = text;
+      document.getElementById("final").innerHTML = selected.map(e => `<span class="emoji">${e}</span>`).join("");
+
+      document.getElementById("resultSound").play().catch(()=>{});
+      document.getElementById("game").style.display = "none";
+      document.getElementById("result").style.display = "block";
+    }
+    
+    function startGame() {
+  document.getElementById("startSound").play().catch(()=>{});
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("game").style.display = "block";
+  loadCondition();
+}
+
+function restart() {
+  selected.length = 0;
+  draw();
+  document.getElementById("result").style.display = "none";
+  document.getElementById("game").style.display = "block";
+}
+function exitGame() {
+  document.getElementById("exitSound").play().catch(()=>{});
+  selected.length = 0;
+  draw();
+
+  document.getElementById("result").style.display = "none";
+  document.getElementById("game").style.display = "none";
+  document.getElementById("startScreen").style.display = "block";
+}
+
+    // Unlock audio on first interaction
+    document.body.addEventListener("click", () => {
+      ["clickSound","submitSound","resultSound","exitSound","startSound"].forEach(id => {
+        const a = document.getElementById(id);
+        a.volume = 0;
+        a.play().then(() => {
+          a.pause();
+          a.currentTime = 0;
+          a.volume = 1;
+        }).catch(()=>{});
+      });
+    }, { once: true });
+
+    loadCondition();
+  </script>
+
+</body>
+</html>
